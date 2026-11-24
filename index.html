@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Leonida Tracker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="panel" aria-label="Tracker panel">
+      <header class="panel-head">
+        <div>
+          <h1>Leonida Tracker</h1>
+          <p class="sub">Spoiler-free GTA VI map</p>
+        </div>
+        <button id="panelClose" class="icon-btn only-mobile" aria-label="Close panel">✕</button>
+      </header>
+
+      <section class="progress-card">
+        <div class="progress-top">
+          <span id="progressText">0 / 0 found</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="bar"><div id="progressBar" class="bar-fill"></div></div>
+        <div id="groupProgress" class="group-progress"></div>
+      </section>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="layers" role="tab">Layers</button>
+        <button class="tab" data-tab="pins" role="tab">My pins</button>
+        <button class="tab" data-tab="settings" role="tab">Settings</button>
+      </nav>
+
+      <section id="tab-layers" class="tab-body">
+        <p class="hint">
+          <b>Off</b> hides a category. <b>?</b> shows its spots as mystery pins.
+          <b>Show</b> reveals what they are, for things like ATMs or shops.
+        </p>
+        <label class="row-check">
+          <input type="checkbox" id="blurNames" checked>
+          Blur names of mystery categories
+        </label>
+        <div id="categoryList"></div>
+      </section>
+
+      <section id="tab-pins" class="tab-body" hidden>
+        <p class="hint">Right-click the map (or long-press on a phone) to drop your own pin, or use <b>Add pin</b> below.</p>
+        <button id="addPinMode" class="btn wide">＋ Add pin</button>
+        <ul id="pinList" class="pin-list"></ul>
+      </section>
+
+      <section id="tab-settings" class="tab-body" hidden>
+        <h3>Map</h3>
+        <label class="row-check"><input type="checkbox" id="hideFound"> Hide things I've found</label>
+        <label class="row-check"><input type="checkbox" id="showLabels" checked> Show district names</label>
+        <label class="row-field">Base map
+          <select id="mapStyle">
+            <option value="night">Night</option>
+            <option value="day">Day</option>
+          </select>
+        </label>
+
+        <h3>Open on your phone</h3>
+        <div id="phoneBox"><p class="hint">Checking…</p></div>
+
+        <h3>Your progress</h3>
+        <div class="btn-row">
+          <button id="exportBtn" class="btn">Export backup</button>
+          <button id="importBtn" class="btn">Import backup</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+        <button id="resetPeeks" class="btn wide subtle">Re-hide everything I peeked at</button>
+
+        <h3>Data</h3>
+        <p class="hint" id="dataInfo"></p>
+        <div class="btn-row">
+          <button id="updateData" class="btn">Get latest data</button>
+          <button id="useBundled" class="btn subtle">Use bundled</button>
+        </div>
+        <p class="hint" id="dataStatus"></p>
+
+        <h3>Credits</h3>
+        <p class="hint">
+          Map data and tiles from
+          <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a>
+          (fbritoferreira and contributors),
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+          This app changes how the data is shown (it hides details). It is a fan project, not affiliated with Rockstar Games or Take-Two.
+        </p>
+      </section>
+    </aside>
+
+    <main id="mapWrap">
+      <div id="map"></div>
+      <button id="panelOpen" class="fab only-mobile" aria-label="Open panel">☰</button>
+      <div id="modeBanner" class="mode-banner" hidden>Tap the map to place your pin · <button id="cancelPinMode">Cancel</button></div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data/leonida-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
