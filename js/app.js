@@ -10,7 +10,6 @@
   const PIN_COLOURS = ['#ff5fa2', '#ffb86b', '#ffe066', '#5fd38d', '#39d0c8', '#5aa9ff', '#b98bff', '#ffffff'];
   const DOT_ZOOM = 2;            // below this zoom, draw small dots instead of pins
   const DPR = Math.min(window.devicePixelRatio || 1, 3);
-  const WATER = { night: '#10233b', day: '#5cc6c9' };
 
   /* ---------- persistent state ---------- */
 
@@ -20,7 +19,7 @@
     peek: {},         // id -> 'cat' | 'all'
     ignored: {},      // id -> 1
     pins: [],         // own pins {id, x, y, label, note, colour, done}
-    prefs: { hideFound: false, blurNames: true, showLabels: true, style: 'night' },
+    prefs: { hideFound: false, blurNames: true, showLabels: true, style: 'ingame' },
   });
 
   function normalise(s) {
@@ -35,7 +34,11 @@
   }
 
   function loadState() {
-    try { return normalise(JSON.parse(localStorage.getItem(STORE_KEY))); } catch { return DEFAULTS(); }
+    let s;
+    try { s = normalise(JSON.parse(localStorage.getItem(STORE_KEY))); } catch { s = DEFAULTS(); }
+    // One-time move to the in-game base map (added 2026-12) for people on the old poster map.
+    if (!s.prefs.ingameMigrated) { s.prefs.style = 'ingame'; s.prefs.ingameMigrated = true; }
+    return s;
   }
   function saveState() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch { /* storage unavailable */ }
@@ -105,22 +108,50 @@
   /* ---------- map ---------- */
 
   const map = L.map('map', {
-    crs: L.CRS.Simple, minZoom: -1, maxZoom: 7, zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 90,
+    crs: L.CRS.Simple, minZoom: -1, maxZoom: 8, zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 90,
     maxBounds: [[-1150, -130], [130, 1150]], maxBoundsViscosity: 0.8, attributionControl: false, zoomControl: true,
   });
+  const CC = '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
   L.control.attribution({ prefix: false }).addAttribution(
-    'Map data &amp; tiles: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> ' +
-    '(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), details hidden by this app'
+    `Locations: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> (${CC}), details hidden by this app`
   ).addTo(map);
+
+  /* Base maps. All three use the same grid: game units -16384..16384, 1024 px at zoom 0,
+   * tiles named {z}/{z},{y},{x}, so pins line up on any of them. */
+  const INGAME_REMOTE = 'https://appshalamov.github.io/gta-map-assets/maps/tiles/6/day';
+  let ingameBase = INGAME_REMOTE;
+  const STYLES = {
+    ingame: () => ({
+      url: `${ingameBase}/{z}/{z},{y},{x}.jpg`, maxNativeZoom: 6, water: '#2f90b0',
+      attribution: `In-game map tiles: <a href="https://map.gtadb.org" target="_blank" rel="noopener">gtadb.org</a> and contributors (${CC}), map © Rockstar Games`,
+    }),
+    night: () => ({
+      url: `${BASE}/tiles/night/{z}/{z},{y},{x}.webp`, maxNativeZoom: 5, water: '#10233b',
+      attribution: `Poster-style tiles: Open GTA 6 Map (${CC})`,
+    }),
+    day: () => ({
+      url: `${BASE}/tiles/day/{z}/{z},{y},{x}.webp`, maxNativeZoom: 5, water: '#5cc6c9',
+      attribution: `Poster-style tiles: Open GTA 6 Map (${CC})`,
+    }),
+  };
 
   let tiles = null;
   function setStyle(style) {
+    const s = (STYLES[style] || STYLES.ingame)();
     if (tiles) tiles.remove();
-    tiles = L.tileLayer(`${BASE}/tiles/${style}/{z}/{z},{y},{x}.webp`, {
-      tileSize: 256, minNativeZoom: 0, maxNativeZoom: 5, minZoom: -1, maxZoom: 7, noWrap: true,
-      bounds: [[-1024, 0], [0, 1024]],
+    tiles = L.tileLayer(s.url, {
+      tileSize: 256, minNativeZoom: 0, maxNativeZoom: s.maxNativeZoom, minZoom: -1, maxZoom: 8, noWrap: true,
+      bounds: [[-1024, 0], [0, 1024]], attribution: s.attribution,
     }).addTo(map);
-    map.getContainer().style.background = WATER[style] || WATER.night;
+    map.getContainer().style.background = s.water;
+  }
+  // Prefer a self-hosted copy of the in-game tiles (tiles/ingame/) when the site has one.
+  async function findIngameTiles() {
+    if (location.protocol === 'file:') return;
+    try {
+      const r = await fetch('tiles/ingame/0/0,1,1.jpg', { method: 'HEAD', cache: 'no-store' });
+      if (r.ok) ingameBase = 'tiles/ingame';
+    } catch { /* use remote */ }
   }
 
   const toLatLng = (x, y) => L.latLng(-y, x);
@@ -315,7 +346,10 @@
     if (S.peek[it.id] && !found && catState(it.kind) !== 'revealed') {
       actions.append(button('Hide again', 'subtle', () => act(() => { delete S.peek[it.id]; })));
     }
-    actions.append(button('Ignore', 'subtle', () => act(() => { S.ignored[it.id] = 1; })));
+    actions.append(button('Ignore', 'subtle', () => {
+      if (!confirm('Remove this pin from the map?\n\nIt won\'t show or count towards your progress. You can bring it back with Settings → Restore ignored pins.')) return;
+      act(() => { S.ignored[it.id] = 1; });
+    }));
     root.appendChild(actions);
     return root;
   }
@@ -487,7 +521,11 @@
     $('useBundled').hidden = dataSource !== 'downloaded';
   }
 
-  function refreshAll() { pins.redraw(); renderProgress(); renderCategories(); renderDataInfo(); }
+  function refreshAll() {
+    pins.redraw(); renderProgress(); renderCategories(); renderDataInfo();
+    const n = Object.keys(S.ignored).length;
+    $('restoreIgnored').textContent = n ? `Restore ignored pins (${n})` : 'Restore ignored pins';
+  }
 
   /* Tabs */
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
@@ -516,10 +554,16 @@
   $('cancelPinMode').addEventListener('click', () => setPicking(false));
 
   $('resetPeeks').addEventListener('click', () => {
-    const n = Object.keys(S.peek).length + Object.keys(S.ignored).length;
+    const n = Object.keys(S.peek).length;
     if (!n) { alert('Nothing to re-hide.'); return; }
-    if (!confirm(`Re-hide ${Object.keys(S.peek).length} peeked spots and restore ${Object.keys(S.ignored).length} ignored ones? Found progress is kept.`)) return;
-    S.peek = {}; S.ignored = {}; saveState(); refreshAll(); map.closePopup();
+    if (!confirm(`Turn ${n} peeked spot${n === 1 ? '' : 's'} back into mystery pins? Found progress is kept.`)) return;
+    S.peek = {}; saveState(); refreshAll(); map.closePopup();
+  });
+  $('restoreIgnored').addEventListener('click', () => {
+    const n = Object.keys(S.ignored).length;
+    if (!n) { alert('No ignored pins.'); return; }
+    if (!confirm(`Put ${n} ignored pin${n === 1 ? '' : 's'} back on the map?`)) return;
+    S.ignored = {}; saveState(); refreshAll(); map.closePopup();
   });
 
   $('exportBtn').addEventListener('click', () => {
@@ -607,7 +651,7 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
 
-  setStyle(S.prefs.style);
+  findIngameTiles().then(() => setStyle(S.prefs.style));
   buildLabels(); applyLabels();
   const xs = ITEMS.map((i) => i.x), ys = ITEMS.map((i) => i.y);
   map.fitBounds([toLatLng(Math.min(...xs), Math.max(...ys)), toLatLng(Math.max(...xs), Math.min(...ys))], { padding: [20, 20] });

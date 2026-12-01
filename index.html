@@ -57,8 +57,9 @@
         <label class="row-check"><input type="checkbox" id="showLabels" checked> Show district names</label>
         <label class="row-field">Base map
           <select id="mapStyle">
-            <option value="night">Night</option>
-            <option value="day">Day</option>
+            <option value="ingame">In-game map</option>
+            <option value="night">Poster (night)</option>
+            <option value="day">Poster (day)</option>
           </select>
         </label>
 
@@ -72,6 +73,7 @@
           <input type="file" id="importFile" accept="application/json,.json" hidden>
         </div>
         <button id="resetPeeks" class="btn wide subtle">Re-hide everything I peeked at</button>
+        <button id="restoreIgnored" class="btn wide subtle">Restore ignored pins</button>
 
         <h3>Data</h3>
         <p class="hint" id="dataInfo"></p>
@@ -83,9 +85,11 @@
 
         <h3>Credits</h3>
         <p class="hint">
-          Map data and tiles from
+          Locations and poster-style tiles from
           <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a>
-          (fbritoferreira and contributors),
+          (fbritoferreira and contributors).
+          In-game map tiles from <a href="https://map.gtadb.org" target="_blank" rel="noopener">gtadb.org</a> and all contributors
+          (map imagery © Rockstar Games). Both are
           <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
           This app changes how the data is shown (it hides details). It is a fan project, not affiliated with Rockstar Games or Take-Two.
         </p>

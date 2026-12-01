@@ -43,7 +43,7 @@ Clicking a mystery pin gives you:
 - **Peek type**: reveals only the category ("Meteorites").
 - **Peek all**: reveals the name and description. Screenshots stay behind one more click.
 - **✓ Found it**: counts towards your progress and reveals the pin. Found pins are faded and get a tick.
-- **Ignore**: removes the pin, for example if it's wrong. *Settings → Re-hide everything* restores it.
+- **Ignore**: removes the pin, for example if it's wrong. It asks first, and *Settings → Restore ignored pins* brings it back.
 - **Hide again**: undoes a peek.
 
 ## Other features
@@ -51,7 +51,9 @@ Clicking a mystery pin gives you:
 - **Progress**: overall %, per group (Collectibles, Activities, Crime, Other) and per category.
 - **My pins**: right-click the map (long-press on a phone) or use *My pins → Add pin*. Each pin has a label, a note,
   a colour and a done checkbox.
-- **Hide things I've found**, a day/night base map, and district names (Settings).
+- **Base map** (Settings): **In-game map**, the default and the actual pause-menu map from the released game, or the
+  older **Poster** night/day maps traced from Rockstar's printable map. All three share one coordinate grid, so pins line up on each.
+- **Hide things I've found** and district names (Settings).
 - **Backup**: *Export backup* / *Import backup* save your progress as a JSON file, so you can move it between
   browsers or devices.
 - **Data updates**: the community data keeps growing. *Settings → Get latest data* pulls the newest version
@@ -77,8 +79,15 @@ tools/serve.ps1          tiny local web server (no Node or Python needed)
 
 ## Credits
 
-Map data and tiles come from **[Open GTA 6 Map](https://github.com/fbritoferreira/gta6)** (fbritoferreira and
-contributors), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This app changes how that data is
-presented (it hides details behind mystery pins). The data is community-made, so some spots may be missing or wrong.
+- **Locations** and the poster-style base maps come from **[Open GTA 6 Map](https://github.com/fbritoferreira/gta6)**
+  (fbritoferreira and contributors), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- The **In-game map** base layer is the released game's pause-menu map, the "day" tiles from
+  **[gtadb.org](https://map.gtadb.org)** ([source](https://github.com/rolux/gtadb.org)) and all contributors,
+  CC BY 4.0, with map imagery © Rockstar Games. It's loaded from the
+  [gta-map-assets](https://github.com/appshalamov/gta-map-assets) mirror, or from `tiles/ingame/` if the site has its
+  own copy.
+
+This app changes how that data is presented (it hides details behind mystery pins). The data is community-made, so
+some spots may be missing or wrong.
 
 Fan project, not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
