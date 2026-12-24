@@ -20,6 +20,7 @@
     peek: {},         // id -> 'cat' | 'all'
     ignored: {},      // id -> 1
     pins: [],         // own pins {id, x, y, label, note, colour, done}
+    go: window.LeonidaGo.defaults(),   // the Somewhere to go page: chapter, what to look for, current spot
     prefs: { hideFound: false, blurNames: true, showLabels: true, style: 'ingame' },
   });
 
@@ -30,6 +31,7 @@
     return {
       cat: obj(s.cat), found: obj(s.found), peek: obj(s.peek), ignored: obj(s.ignored),
       pins: Array.isArray(s.pins) ? s.pins.filter((p) => p && isFinite(p.x) && isFinite(p.y)) : [],
+      go: window.LeonidaGo.normalise(s.go),
       prefs: Object.assign(d.prefs, obj(s.prefs)),
     };
   }
@@ -75,6 +77,7 @@
   }
   let dataTouched = false;   // a Data button was used, so don't swap in the saved copy afterwards
 
+  let go = null;   // the Somewhere to go page, once it is set up
   let CATS = [], GROUPS = [], CAT = {}, ITEMS = [], BY_ID = new Map(), TRACKABLE = [];
 
   function buildModel(raw) {
@@ -104,6 +107,7 @@
     ITEMS = items;
     BY_ID = new Map(items.map((i) => [i.id, i]));
     TRACKABLE = items.filter((i) => CAT[i.kind].pinnable);
+    if (go) go.rebuild();
   }
   buildModel(RAW);
 
@@ -243,12 +247,13 @@
       const g = c.getContext('2d');
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
       g.clearRect(0, 0, full.x, full.y);
-      const dots = m.getZoom() < DOT_ZOOM;
+      const going = !!(go && go.isOn());   // that page shows its one spot and nothing else
+      const dots = !going && m.getZoom() < DOT_ZOOM;
       const hits = [];
       const inView = (p) => p.x > -30 && p.y > -40 && p.x < full.x + 30 && p.y < full.y + 40;
 
-      for (const it of ITEMS) {
-        if (!isVisible(it)) continue;
+      for (const it of going ? [go.spot()].filter(Boolean) : ITEMS) {
+        if (!going && !isVisible(it)) continue;
         const lp = m.latLngToLayerPoint(toLatLng(it.x, it.y));
         const p = lp.subtract(origin);
         if (!inView(p)) continue;
@@ -266,7 +271,7 @@
         }
       }
       // Own pins always on top, always full size.
-      for (const pin of S.pins) {
+      for (const pin of going ? [] : S.pins) {
         const lp = m.latLngToLayerPoint(toLatLng(pin.x, pin.y));
         const p = lp.subtract(origin);
         if (!inView(p)) continue;
@@ -432,13 +437,14 @@
   }
 
   map.on('click', (e) => {
+    if (go && go.isOn()) return;
     if (picking) { setPicking(false); addPinAt(e.latlng); return; }
     const hit = pins.hitTest(e.layerPoint);
     if (hit) openPopup(hit);
   });
-  map.on('contextmenu', (e) => { setPicking(false); addPinAt(e.latlng); });
+  map.on('contextmenu', (e) => { if (go && go.isOn()) return; setPicking(false); addPinAt(e.latlng); });
   map.on('mousemove', (e) => {
-    if (picking) return;
+    if (picking || (go && go.isOn())) return;
     map.getContainer().style.cursor = pins.hitTest(e.layerPoint) ? 'pointer' : '';
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && picking) setPicking(false); });
@@ -607,7 +613,7 @@
       S = normalise(st); saveState();
       $('hideFound').checked = S.prefs.hideFound; $('blurNames').checked = S.prefs.blurNames;
       $('showLabels').checked = S.prefs.showLabels; $('mapStyle').value = S.prefs.style;
-      setStyle(S.prefs.style); applyLabels(); refreshAll(); renderPins(); map.closePopup();
+      setStyle(S.prefs.style); applyLabels(); refreshAll(); renderPins(); map.closePopup(); go.refresh();
     } catch (err) { alert('Could not import: ' + err.message); }
   });
 
@@ -681,5 +687,12 @@
   refreshAll();
   renderPins();
   renderPhoneBox();
+  go = window.LeonidaGo.createPage({
+    L, map, esc, el, button, toLatLng, level, act, MYSTERY, save: saveState, state: () => S, items: () => ITEMS, categories: () => CAT,
+    entries: window.LEONIDA_GO_SPOTS || [], trackable: isTrackable, hiddenKind: (kind) => catState(kind) === 'off',
+    redraw: () => pins.redraw(), closePanel: closePanelMobile,
+  });
+  go.rebuild();
+  go.route();
   loadSavedData();
 })();

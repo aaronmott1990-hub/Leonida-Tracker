@@ -99,12 +99,22 @@
     <main id="mapWrap">
       <div id="map"></div>
       <button id="panelOpen" class="fab only-mobile" aria-label="Open panel">☰</button>
+      <button id="goOpen" class="go-open">Somewhere to go</button>
+      <section id="goPage" class="go-page" aria-label="Somewhere to go" hidden>
+        <header class="go-head">
+          <button id="goClose" class="btn">‹ Map</button>
+          <h2>Somewhere to go</h2>
+        </header>
+        <div id="goCard" class="go-card" aria-live="polite"></div>
+      </section>
       <div id="modeBanner" class="mode-banner" hidden>Tap the map to place your pin · <button id="cancelPinMode">Cancel</button></div>
     </main>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="data/leonida-data.js"></script>
+  <script src="data/go-spots.js"></script>
+  <script src="js/go.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
