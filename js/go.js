@@ -199,15 +199,17 @@ window.LeonidaGo = (() => {
 
     // "Near Key Lento": the closest named place, as most spots don't say where they are.
     function nearText(it) {
-      const named = (o) => o.area && o.area !== 'Leonida';
-      if (named(it)) return `Somewhere in ${it.area}`;
+      // Towns and districts only: "Route 32, Kelly County" becomes "Kelly County".
+      const named = (o) => (o.area && o.area !== 'Leonida'
+        ? o.area.split(', ').filter((p) => !/\b(Ave|St|Dr|Blvd|Hwy|Cir|Cswy|Rd)$|^(Route|Interstate|Historic Route) /.test(p)).slice(-2).join(', ') : '');
+      if (named(it)) return `Somewhere in ${named(it)}`;
       let best = null, dist = 30;
       for (const o of ctx.items()) {
         if (!named(o)) continue;
         const d = Math.hypot(o.x - it.x, o.y - it.y);
         if (d < dist) { dist = d; best = o; }
       }
-      return best ? `${/County$/.test(best.area) ? 'Somewhere in' : 'Near'} ${best.area.split(', ').slice(-2).join(', ')}` : 'Out in the wilds of Leonida';
+      return best ? `${/County$/.test(best.area) ? 'Somewhere in' : 'Near'} ${named(best)}` : 'Out in the wilds of Leonida';
     }
 
     function next() {

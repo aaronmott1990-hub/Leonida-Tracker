@@ -143,7 +143,7 @@ select, input[type=text], textarea { background: var(--panel-2); color: var(--te
 .go-text { margin: 6px 0; }
 .go-facts { margin: 6px 0 12px; padding: 0; list-style: none; }
 .go-facts li { padding: 3px 0; }
-.go-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.go-actions { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 /* two main choices on the first line, the rest share the second */
 .go-choices { grid-template-columns: repeat(6, 1fr); }
 .go-choices .btn { grid-column: span 2; padding: 7px 6px; }
