@@ -49,6 +49,10 @@ Clicking a mystery pin gives you:
 ## Other features
 
 - **Progress**: overall %, per group (Collectibles, Activities, Crime, Other) and per category.
+- **Somewhere to go**: the button on the map (or add `#go` to the address). Set your story chapter and it gives you one
+  mystery pin you haven't ticked off, with who to go as. *Side missions* narrows it to side missions, strangers and
+  freaks; story missions are never suggested. **Not open yet** puts a spot aside until you move up a chapter. It leaves
+  out categories you've turned Off and spots known to need a later chapter.
 - **My pins**: right-click the map (long-press on a phone) or use *My pins → Add pin*. Each pin has a label, a note,
   a colour and a done checkbox.
 - **Base map** (Settings): **In-game map**, the default and the actual pause-menu map from the released game, or the
@@ -72,6 +76,8 @@ location id, so they survive data updates.
 index.html               the app
 css/app.css              styles
 js/app.js                map, spoiler logic, progress, pins
+js/go.js                 the Somewhere to go page
+data/go-spots.js         where side missions and strangers start (hand-made, full of spoilers)
 data/leonida-data.js     bundled snapshot of the community data (generated)
 tools/update-data.ps1    re-downloads the data snapshot
 tools/serve.ps1          tiny local web server (no Node or Python needed)

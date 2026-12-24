@@ -197,14 +197,15 @@ window.LeonidaGo = (() => {
 
     // "Near Key Lento": the closest named place, as most spots don't say where they are.
     function nearText(it) {
-      if (it.area) return `Somewhere in ${it.area}`;
+      const named = (o) => o.area && o.area !== 'Leonida';
+      if (named(it)) return `Somewhere in ${it.area}`;
       let best = null, dist = 30;
       for (const o of ctx.items()) {
-        if (!o.area) continue;
+        if (!named(o)) continue;
         const d = Math.hypot(o.x - it.x, o.y - it.y);
         if (d < dist) { dist = d; best = o; }
       }
-      return best ? `Near ${best.area}` : 'Out in the wilds of Leonida';
+      return best ? `${/County$/.test(best.area) ? 'Somewhere in' : 'Near'} ${best.area.split(', ').slice(-2).join(', ')}` : 'Out in the wilds of Leonida';
     }
 
     function next() {
@@ -222,13 +223,14 @@ window.LeonidaGo = (() => {
       if (ring) { ring.remove(); ring = null; }
       ctx.redraw();
       const spot = current();
+      if (on) root.style.setProperty('--go-card', `${card.offsetHeight}px`);
       if (!on || !spot) return;
       const { it, info } = spot;
       const at = ctx.toLatLng(it.x, it.y);
       const style = { color: '#fff', weight: 3, fillColor: ctx.MYSTERY, fillOpacity: .22, interactive: false };
       ring = info.r ? L.circle(at, Object.assign({ radius: info.r }, style)) : L.circleMarker(at, Object.assign({ radius: 20 }, style));
       ring.addTo(map);
-      const pad = Math.max(info.r * 1.3, 24);
+      const pad = Math.max(info.r * 1.8, 32);
       map.fitBounds([ctx.toLatLng(it.x - pad, it.y + pad), ctx.toLatLng(it.x + pad, it.y - pad)], {
         paddingTopLeft: [10, 64], paddingBottomRight: window.innerWidth > 760 ? [10, 10] : [10, card.offsetHeight + 10], maxZoom: 4, animate: false,
       });
@@ -277,7 +279,7 @@ window.LeonidaGo = (() => {
       const facts = [];
       if (!found) {
         const lead = S().go.chapter === 1 && (!info.who || info.who === 'either') ? 'Whoever you\'re playing' : WHO[info.who];
-        facts.push(lead ? `<b>${lead}</b>` : '<b>Jason or Lucia</b>, nothing says it has to be one of them');
+        facts.push(lead ? `<b>${lead}</b>` : '<b>Jason or Lucia</b>, as far as the map data says');
         if (info.night) facts.push('Go at night');
         if (info.r) facts.push('The exact spot isn\'t known, so look inside the circle');
       }
@@ -302,7 +304,7 @@ window.LeonidaGo = (() => {
       const { it, info } = spot, id = it.id, lv = ctx.level(it), found = !!s.found[id];
       card.appendChild(details(spot));
       const row = document.createElement('div');
-      row.className = 'go-actions';
+      row.className = found ? 'go-actions' : 'go-actions go-choices';
       if (found) {
         row.append(button('Show me somewhere else', 'primary', next), button('Undo', '', () => change(() => { delete s.found[id]; })));
       } else {

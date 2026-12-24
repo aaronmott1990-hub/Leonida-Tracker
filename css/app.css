@@ -144,6 +144,13 @@ select, input[type=text], textarea { background: var(--panel-2); color: var(--te
 .go-facts { margin: 6px 0 12px; padding: 0; list-style: none; }
 .go-facts li { padding: 3px 0; }
 .go-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* two main choices on the first line, the rest share the second */
+.go-choices { grid-template-columns: repeat(6, 1fr); }
+.go-choices .btn { grid-column: span 2; padding: 7px 6px; }
+.go-choices .btn:nth-child(-n+2) { grid-column: span 3; }
+.go-choices .btn:nth-child(3):nth-last-child(1) { grid-column: span 6; }
+.go-choices .btn:nth-child(n+3):nth-last-child(-n+2):nth-child(-n+4) { grid-column: span 3; }
+.go-choices .btn:nth-child(3):nth-last-child(3), .go-choices .btn:nth-child(4):nth-last-child(2) { grid-column: span 2; }
 .go-actions .btn, .go-main, .go-head .btn { min-height: 44px; }
 .go-main { font-size: 16px; margin-top: 14px; }
 .btn:disabled { opacity: .45; cursor: default; }
@@ -161,6 +168,8 @@ select, input[type=text], textarea { background: var(--panel-2); color: var(--te
     border-radius: 16px 16px 0 0; transform: translateY(100%); transition: transform .25s; box-shadow: 0 -10px 40px #0009; }
   #panel.open { transform: none; }
   .leaflet-popup-content { min-width: 200px; max-width: 240px; }
+  .fab, .go-open { bottom: 52px; }
+  .go-on .leaflet-bottom { bottom: var(--go-card, 0); }
   .go-card { left: 0; right: 0; bottom: 0; width: auto; max-height: 70%; border-width: 1px 0 0; border-radius: 16px 16px 0 0;
     padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 }
