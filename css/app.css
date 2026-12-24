@@ -149,8 +149,7 @@ select, input[type=text], textarea { background: var(--panel-2); color: var(--te
 .go-choices .btn { grid-column: span 2; padding: 7px 6px; }
 .go-choices .btn:nth-child(-n+2) { grid-column: span 3; }
 .go-choices .btn:nth-child(3):nth-last-child(1) { grid-column: span 6; }
-.go-choices .btn:nth-child(n+3):nth-last-child(-n+2):nth-child(-n+4) { grid-column: span 3; }
-.go-choices .btn:nth-child(3):nth-last-child(3), .go-choices .btn:nth-child(4):nth-last-child(2) { grid-column: span 2; }
+.go-choices .btn:nth-child(3):nth-last-child(2), .go-choices .btn:nth-child(4):nth-last-child(1) { grid-column: span 3; }
 .go-actions .btn, .go-main, .go-head .btn { min-height: 44px; }
 .go-main { font-size: 16px; margin-top: 14px; }
 .btn:disabled { opacity: .45; cursor: default; }
