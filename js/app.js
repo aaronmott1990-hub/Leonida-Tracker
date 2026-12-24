@@ -12,6 +12,9 @@
   const DOT_ZOOM = 2;            // below this zoom, draw small dots instead of pins
   const DPR = Math.min(window.devicePixelRatio || 1, 3);
 
+  // The Somewhere to go page is in js/go.js. The map still works if a browser's cached index.html hasn't loaded it.
+  const GO = window.LeonidaGo || { defaults: () => ({}), normalise: (g) => g || {}, createPage: () => null };
+
   /* ---------- persistent state ---------- */
 
   const DEFAULTS = () => ({
@@ -20,7 +23,7 @@
     peek: {},         // id -> 'cat' | 'all'
     ignored: {},      // id -> 1
     pins: [],         // own pins {id, x, y, label, note, colour, done}
-    go: window.LeonidaGo.defaults(),   // the Somewhere to go page: chapter, what to look for, current spot
+    go: GO.defaults(),   // the Somewhere to go page: chapter, what to look for, current spot
     prefs: { hideFound: false, blurNames: true, showLabels: true, style: 'ingame' },
   });
 
@@ -31,7 +34,7 @@
     return {
       cat: obj(s.cat), found: obj(s.found), peek: obj(s.peek), ignored: obj(s.ignored),
       pins: Array.isArray(s.pins) ? s.pins.filter((p) => p && isFinite(p.x) && isFinite(p.y)) : [],
-      go: window.LeonidaGo.normalise(s.go),
+      go: GO.normalise(s.go),
       prefs: Object.assign(d.prefs, obj(s.prefs)),
     };
   }
@@ -613,7 +616,7 @@
       S = normalise(st); saveState();
       $('hideFound').checked = S.prefs.hideFound; $('blurNames').checked = S.prefs.blurNames;
       $('showLabels').checked = S.prefs.showLabels; $('mapStyle').value = S.prefs.style;
-      setStyle(S.prefs.style); applyLabels(); refreshAll(); renderPins(); map.closePopup(); go.refresh();
+      setStyle(S.prefs.style); applyLabels(); refreshAll(); renderPins(); map.closePopup(); if (go) go.refresh();
     } catch (err) { alert('Could not import: ' + err.message); }
   });
 
@@ -687,12 +690,11 @@
   refreshAll();
   renderPins();
   renderPhoneBox();
-  go = window.LeonidaGo.createPage({
+  go = GO.createPage({
     L, map, esc, el, button, toLatLng, level, act, MYSTERY, save: saveState, state: () => S, items: () => ITEMS, categories: () => CAT,
     entries: window.LEONIDA_GO_SPOTS || [], worth: window.LEONIDA_GO_WORTH || [], trackable: isTrackable, hiddenKind: (kind) => catState(kind) === 'off',
     redraw: () => pins.redraw(), closePanel: closePanelMobile,
   });
-  go.rebuild();
-  go.route();
+  if (go) { go.rebuild(); go.route(); }
   loadSavedData();
 })();
