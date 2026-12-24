@@ -5,7 +5,8 @@
 // Positions come from Open GTA 6 Map (fbritoferreira), CC BY 4.0. Chapters and characters were checked against
 // public guides in December 2026 and are written here in our own words.
 //
-// at     ids of the map spots this starts at (any one of them will do). The first one that exists is used.
+// at     ids of the map spots this starts at (any one of them will do)
+// same   ids of other map spots about the same thing: never suggested, but ticking one counts
 // x, y   position to use when there is no such spot, or with fixed: true when the spot's own position looks wrong
 // r      the start is only known to be somewhere in this radius (map units), so the page draws a circle
 // from   first chapter it can be done in; until: last chapter
@@ -41,7 +42,7 @@ window.LEONIDA_GO_SPOTS = [
     hint: 'Climb to the room near the top, switch the power on and press the button by the TV. It is the first step of a long hunt.' },
 
   // Chapter 2 onwards
-  { key: 'kyle', name: 'Kyle\'s job posting', at: ['side-mission-041', 'random-event-105'], x: 344.2, y: 403.4, from: 2, who: 'either',
+  { key: 'kyle', name: 'Kyle\'s job posting', at: ['side-mission-041'], same: ['random-event-105'], x: 344.2, y: 403.4, from: 2, who: 'either',
     hint: 'Read the posting outside the motel reception, then call Kyle.' },
   { key: 'missing', name: 'Missing Persons poster', at: ['side-mission-042'], x: 345.1, y: 403.9, from: 2, who: 'either',
     hint: 'Look at the poster to add the tip line to your contacts. Three people need finding.' },
@@ -53,11 +54,11 @@ window.LEONIDA_GO_SPOTS = [
     hint: 'Look for a car that is partly under water.' },
   { key: 'moses', name: 'Moses\' workshop', at: ['fence-007'], x: 310.6, y: 409.4, from: 2,
     hint: 'He pays for particular cars, and there is a gift at the end of his list.' },
-  { key: 'bret', name: 'Bret\'s hunting cabin', at: ['fence-010', 'unique-weapon-085'], x: 424.8, y: 281.5, from: 2, who: 'jason',
+  { key: 'bret', name: 'Bret\'s hunting cabin', at: ['fence-010'], same: ['unique-weapon-085'], x: 424.8, y: 281.5, from: 2, who: 'jason',
     hint: 'Go alone. It will not start if Lucia is with you.' },
   { key: 'billy', name: 'Billy at the Mud Club', x: 388, y: 362, r: 13, from: 2,
     hint: 'He is somewhere around the off-road park.' },
-  { key: 'dunk', name: 'Dunk\'s trailer', at: ['random-event-965', 'fence-008'], x: 310.8, y: 396.5, from: 2, who: 'both',
+  { key: 'dunk', name: 'Dunk\'s trailer', at: ['random-event-965'], same: ['fence-008'], x: 310.8, y: 396.5, from: 2, who: 'both',
     hint: 'Knock when his pickup is parked outside. He can tip you off about places to rob later on.' },
   { key: 'satan', name: 'The house with the open garage', at: ['side-mission-039'], x: 314, y: 375.3, from: 2, night: true,
     hint: 'Come late at night, when the garage is open.' },
@@ -73,7 +74,7 @@ window.LEONIDA_GO_SPOTS = [
     hint: 'Talk to the protesters, then wait for a message.' },
   { key: 'dodos-2', name: 'Dodos Rising at the Oceanarium', at: ['strangers-011'], x: 514.5, y: 566.7, from: 3, who: 'either',
     hint: 'Talk to the protesters outside, then wait for a message.' },
-  { key: 'russo', name: 'The old man at the memorial', at: ['strangers-012', 'waink-landmark-020'], x: 500.9, y: 514.4, fixed: true, from: 3,
+  { key: 'russo', name: 'The old man at the memorial', at: ['strangers-012'], x: 500.9, y: 514.4, fixed: true, from: 3,
     hint: 'He is sitting by the memorial. Ask him what really happened.' },
   { key: 'russo-2', name: 'The old man\'s apartment', at: ['easter-egg-149'], x: 475.7, y: 518.9, from: 3, after: 'russo',
     hint: 'Search his room for clues.' },

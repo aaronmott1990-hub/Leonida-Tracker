@@ -85,11 +85,11 @@ window.LeonidaGo = (() => {
   function buildSpots(items, trackable, entries) {
     const byId = new Map(items.map((i) => [i.id, i]));
     const entryFor = new Map();
-    const spots = new Map();
+    const spots = new Map(), same = new Map();
     for (const e of entries) {
       const ids = (e.at || []).filter((id) => byId.has(id));
-      if (e.fixed && ids.length) ids.length = 1;
       for (const id of ids) entryFor.set(id, e);
+      for (const id of e.same || []) same.set(id, e.key);
       if (!ids.length) {
         // Keep the usual id where there is one, so a tick still counts when newer data brings the spot back.
         const id = (e.at && e.at[0]) || 'go-' + e.key;
@@ -101,7 +101,9 @@ window.LeonidaGo = (() => {
       const e = entryFor.get(it.id);
       if (!e && !trackable(it)) continue;
       const at = e && e.fixed ? Object.assign({}, it, { x: e.x, y: e.y }) : it;
-      spots.set(it.id, { it: at, info: describe(it, e) });
+      const info = describe(it, e);
+      if (same.has(it.id)) { info.key = same.get(it.id); info.skip = true; }
+      spots.set(it.id, { it: at, info });
     }
     return spots;
   }
