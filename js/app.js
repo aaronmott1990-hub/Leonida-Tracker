@@ -3,9 +3,10 @@
 (() => {
   'use strict';
 
-  const BASE = 'https://fbritoferreira.github.io/gta6';
+  const BASE = 'https://gta6.fbritoferreira.com';
   const STORE_KEY = 'leonida-tracker-v1';
-  const DATA_KEY = 'leonida-data-cache-v1';
+  const DATA_KEY = 'leonida-data-cache-v1';   // older versions kept downloaded data here
+  const DATA_CACHE = 'leonida-data';
   const MYSTERY = '#8b7bff';
   const PIN_COLOURS = ['#ff5fa2', '#ffb86b', '#ffe066', '#5fd38d', '#39d0c8', '#5aa9ff', '#b98bff', '#ffffff'];
   const DOT_ZOOM = 2;            // below this zoom, draw small dots instead of pins
@@ -53,6 +54,26 @@
     const cached = JSON.parse(localStorage.getItem(DATA_KEY));
     if (cached && cached.locations && (!RAW || cached.updated > RAW.updated)) { RAW = cached; dataSource = 'downloaded'; }
   } catch { /* ignore */ }
+
+  /* Downloaded data goes in Cache Storage. It has outgrown Safari's localStorage limit (about 5 MB), which progress
+   * and pins need too. */
+  async function saveData(data) {
+    const cache = await caches.open(DATA_CACHE);
+    await cache.put('data.json', new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } }));
+    localStorage.removeItem(DATA_KEY);
+  }
+  async function loadSavedData() {
+    try {
+      const hit = await (await caches.open(DATA_CACHE)).match('data.json');
+      const saved = hit && await hit.json();
+      if (!saved || !saved.locations || dataTouched || (RAW && saved.updated <= RAW.updated)) return;
+      const before = RAW;
+      try { buildModel(saved); } catch (err) { buildModel(before); throw err; }
+      RAW = saved; dataSource = 'downloaded';
+      buildLabels(); applyLabels(); refreshAll(); map.closePopup();
+    } catch { /* keep the data already showing */ }
+  }
+  let dataTouched = false;   // a Data button was used, so don't swap in the saved copy afterwards
 
   let CATS = [], GROUPS = [], CAT = {}, ITEMS = [], BY_ID = new Map(), TRACKABLE = [];
 
@@ -593,6 +614,7 @@
   $('updateData').addEventListener('click', async () => {
     const status = $('dataStatus');
     status.textContent = 'Downloading…';
+    dataTouched = true;
     try {
       const get = (n) => fetch(`${BASE}/data/${n}.json`, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`); return r.json(); });
       const [categories, locations, places, labels] = await Promise.all(['categories', 'locations', 'places', 'labels'].map(get));
@@ -601,7 +623,7 @@
       buildModel(fresh);
       RAW = fresh; dataSource = 'downloaded';
       let cached = true;
-      try { localStorage.setItem(DATA_KEY, JSON.stringify(fresh)); } catch { cached = false; }
+      try { await saveData(fresh); } catch { cached = false; }
       buildLabels(); applyLabels(); refreshAll(); map.closePopup();
       status.textContent = `Updated: ${ITEMS.length.toLocaleString()} spots.` + (cached ? '' : ' (Could not save it; it will reset next visit.)');
     } catch (err) {
@@ -610,7 +632,8 @@
     }
   });
   $('useBundled').addEventListener('click', () => {
-    try { localStorage.removeItem(DATA_KEY); } catch { /* ignore */ }
+    dataTouched = true;
+    try { localStorage.removeItem(DATA_KEY); caches.delete(DATA_CACHE).catch(() => {}); } catch { /* ignore */ }
     RAW = window.LEONIDA_DATA; dataSource = 'bundled';
     buildModel(RAW); buildLabels(); applyLabels(); refreshAll(); map.closePopup();
     $('dataStatus').textContent = 'Switched back to the bundled data.';
@@ -658,4 +681,5 @@
   refreshAll();
   renderPins();
   renderPhoneBox();
+  loadSavedData();
 })();

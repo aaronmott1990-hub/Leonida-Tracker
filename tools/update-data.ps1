@@ -4,7 +4,7 @@
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File tools\update-data.ps1
 
 $ErrorActionPreference = 'Stop'
-$base = 'https://fbritoferreira.github.io/gta6/data'
+$base = 'https://gta6.fbritoferreira.com/data'
 $root = Split-Path -Parent $PSScriptRoot
 $out  = Join-Path $root 'data\leonida-data.js'
 
