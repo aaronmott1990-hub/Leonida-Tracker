@@ -51,7 +51,8 @@ Clicking a mystery pin gives you:
 - **Progress**: overall %, per group (Collectibles, Activities, Crime, Other) and per category.
 - **Somewhere to go**: the button on the map (or add `#go` to the address). Set your story chapter and it gives you one
   mystery pin you haven't ticked off, with who to go as. *Side missions* narrows it to side missions, strangers and
-  freaks; story missions are never suggested. **Not open yet** puts a spot aside until you move up a chapter. It leaves
+  freaks; story missions are never suggested. *Anything* adds the best of
+  the rest (secrets, strange encounters, big robberies, wrecks, one-off cars and weapons) and leaves out everyday loot. **Not open yet** puts a spot aside until you move up a chapter. It leaves
   out categories you've turned Off and spots known to need a later chapter.
 - **My pins**: right-click the map (long-press on a phone) or use *My pins → Add pin*. Each pin has a label, a note,
   a colour and a done checkbox.

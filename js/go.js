@@ -3,7 +3,6 @@
 window.LeonidaGo = (() => {
   'use strict';
 
-  const SKIP_KINDS = new Set(['fence']);   // places to sell things, not places to explore
   const DONE = 6;          // "chapter" once the story is finished
   const REMEMBER = 60;     // don't offer the last this-many spots again
 
@@ -13,14 +12,29 @@ window.LeonidaGo = (() => {
   const KIND_FROM = { hunting: 2, bret: 2, scoop: 3, bank: 3, payday: 3, kittylab: 3 };
   const KIND_WHO = { bret: 'jason', kittylab: 'jason' };
 
-  // How often each kind comes up: rarer and stranger things more, everyday loot less.
-  const SIDE = 30;
+  // Only things worth the drive: no loot boxes, safes, cards, races and so on. The number is how often each kind comes up.
+  // Encounters (event) and secrets (easteregg) must also be on the hand-made list in data/go-spots.js.
+  const SIDE = 36;
   const WEIGHT = {
-    easteregg: 14, event: 14, treasure: 6, other: 5, meditation: 4, underwater: 4, stunt: 4, basejump: 4, gang: 4, bottle: 4,
-    mural: 3, watch: 3, race: 3, kittylab: 3, arcade: 2, drone: 2, bret: 2, hunting: 2, knife: 2, fishing: 2, waink: 2, playlist: 2,
-    vehicle: 2, card: 2, smash: 2, bank: 2, scoop: 1, payday: 1, package: 1, clothing: 1, weapon: 1, loot: .4, safe: .5, towatm: .3, bridge: .4,
-    store: .4,
+    easteregg: 18, event: 16, gang: 10, weapon: 8, vehicle: 5, watch: 6, underwater: 6, kittylab: 5, meditation: 5, bank: 4, bret: 4, smash: 2,
   };
+  const BIG_SCORE = 15000;
+  const topTake = (text) => {
+    const m = text.match(/Take value: \$[\d,]+ - \$([\d,]+)/);
+    return m ? +m[1].replace(/,/g, '') : 0;
+  };
+  function worthIt(it) {
+    const d = it.description;
+    if (!WEIGHT[it.kind]) return false;
+    if (it.kind === 'weapon') return it.type === 'Unique Weapon' && !/\b(sale|sold|purchas\w+)\b/i.test(d);
+    if (it.kind === 'vehicle') return /^Set: /.test(d);                 // the one-off cars, not everyday parked ones
+    if (it.kind === 'watch') return !/\b(for sale|sold|buy)\b/i.test(d);
+    if (it.kind === 'gang') return !topTake(d) || topTake(d) >= BIG_SCORE;
+    if (it.kind === 'bank' || it.kind === 'smash') return topTake(d) >= BIG_SCORE;
+    return it.kind !== 'event' && it.kind !== 'easteregg';
+  }
+  // Gangs whose places you only hear about from people you meet in a later chapter.
+  const GANG_FROM = [[/Kolt/, 2], [/San4San|PTT Youngin|Guardia|M7|Polilla/, 3], [/Final Chapter MC/, 5]];
 
   const STORY = /\b(main|story) mission\b|\b(during|in|from) the (chapter \d )?mission\b|\bchapter \d mission\b|\bduring the escape from\b/i;
   // Depends on something else being finished first, or may no longer be there: not a good place to send anyone.
@@ -60,7 +74,7 @@ window.LeonidaGo = (() => {
   }
 
   // Everything the page knows about one spot. Hand-made entries win over what the spot's own text says.
-  function describe(it, entry) {
+  function describe(it, entry, worthKey) {
     const text = `${it.name} . ${it.description}`;
     const ch = chapters(text);
     const info = {
@@ -68,21 +82,26 @@ window.LeonidaGo = (() => {
       who: character(text) || KIND_WHO[it.kind] || '',
       night: /\b(at night|night only|after dark|middle of the night)\b/i.test(text),
       key: it.id, after: '', r: 0, side: it.type === 'Side Mission' || /\(side mission\)/i.test(it.name), hint: '', title: '',
-      skip: SKIP_KINDS.has(it.kind) || STORY.test(text) || NEEDS.test(text) || (PRIZE_KINDS.has(it.kind) && PRIZE.test(text)),
+      skip: STORY.test(text) || (!worthKey && (!worthIt(it) || NEEDS.test(text) || (PRIZE_KINDS.has(it.kind) && PRIZE.test(text)))),
+      maybe: it.kind === 'event',
     };
     if (KIND_FROM[it.kind]) info.from = Math.max(info.from, KIND_FROM[it.kind]);
+    if (worthKey) info.key = worthKey;
+    if (it.kind === 'gang') for (const [who, from] of GANG_FROM) if (who.test(text)) info.from = Math.max(info.from, from);
+    if (it.kind === 'bret') info.after = 'bret';
     if (/^vice-city-portal-/.test(it.id)) info.after = 'portal';
     if (entry) {
       Object.assign(info, {
         from: entry.from || 0, until: entry.until || 0, who: entry.who || '', night: !!entry.night, key: entry.key,
-        after: entry.after || '', r: entry.r || 0, side: true, hint: entry.hint, title: entry.name, skip: false,
+        after: entry.after || '', r: entry.r || 0, side: true, hint: entry.hint, title: entry.name, skip: false, maybe: false,
       });
     }
     return info;
   }
 
   // Adds the hand-made entries to the map's own spots. Entries with no spot of their own become extra ones.
-  function buildSpots(items, trackable, entries) {
+  function buildSpots(items, trackable, entries, worth = []) {
+    const worthKey = new Map(worth.flatMap((line) => line.split(' ').map((id, i, all) => [id, all[0]])));
     const byId = new Map(items.map((i) => [i.id, i]));
     const entryFor = new Map();
     const spots = new Map(), same = new Map();
@@ -101,7 +120,7 @@ window.LeonidaGo = (() => {
       const e = entryFor.get(it.id);
       if (!e && !trackable(it)) continue;
       const at = e && e.fixed ? Object.assign({}, it, { x: e.x, y: e.y }) : it;
-      const info = describe(it, e);
+      const info = describe(it, e, worthKey.get(it.id));
       if (same.has(it.id)) { info.key = same.get(it.id); info.skip = true; }
       spots.set(it.id, { it: at, info });
     }
@@ -143,20 +162,18 @@ window.LeonidaGo = (() => {
       if (!kinds.has(k)) kinds.set(k, []);
       kinds.get(k).push(s);
     }
-    // Side missions with many possible starts (any one will do) count once.
-    if (kinds.has('side')) {
+    // The same thing in many places (any one will do) counts once.
+    const oneOf = (arr) => arr[Math.floor(rnd() * arr.length)];
+    const pickIn = (arr) => {
       const byKey = new Map();
-      for (const s of kinds.get('side')) { if (!byKey.has(s.info.key)) byKey.set(s.info.key, []); byKey.get(s.info.key).push(s); }
-      const groups = [...byKey.values()];
-      const g = groups[Math.floor(rnd() * groups.length)];
-      kinds.set('side', [g[Math.floor(rnd() * g.length)]]);
-    }
+      for (const s of arr) { if (!byKey.has(s.info.key)) byKey.set(s.info.key, []); byKey.get(s.info.key).push(s); }
+      return oneOf(oneOf([...byKey.values()]));
+    };
     const w = (k) => (k === 'side' ? SIDE : WEIGHT[k] || 1);
     let n = rnd() * [...kinds.keys()].reduce((a, k) => a + w(k), 0);
     let chosen;
     for (const k of kinds.keys()) { chosen = k; n -= w(k); if (n < 0) break; }
-    const arr = kinds.get(chosen);
-    return arr[Math.floor(rnd() * arr.length)];
+    return pickIn(kinds.get(chosen));
   }
 
   const defaults = () => ({ chapter: 0, mode: 'any', now: '', later: {}, seen: [] });
@@ -192,7 +209,7 @@ window.LeonidaGo = (() => {
     const S = () => ctx.state();
 
     function rebuild() {
-      spots = buildSpots(ctx.items(), ctx.trackable, ctx.entries);
+      spots = buildSpots(ctx.items(), ctx.trackable, ctx.entries, ctx.worth);
       if (on) { render(); show(); }
     }
     const current = () => spots.get(S().go.now) || null;
@@ -285,6 +302,7 @@ window.LeonidaGo = (() => {
         const lead = S().go.chapter === 1 && (!info.who || info.who === 'either') ? 'Whoever you\'re playing' : WHO[info.who];
         facts.push(lead ? `<b>${lead}</b>` : '<b>Jason or Lucia</b>, as far as the map data says');
         if (info.night) facts.push('Go at night');
+        if (info.maybe) facts.push('It may not happen every time, so go back if it\'s quiet');
         if (info.r) facts.push('The exact spot isn\'t known, so look inside the circle');
       }
       return el(`<div class="go-kicker">${found ? '✓ Ticked off' : esc(nearText(it))}</div>

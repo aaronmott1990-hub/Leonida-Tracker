@@ -689,7 +689,7 @@
   renderPhoneBox();
   go = window.LeonidaGo.createPage({
     L, map, esc, el, button, toLatLng, level, act, MYSTERY, save: saveState, state: () => S, items: () => ITEMS, categories: () => CAT,
-    entries: window.LEONIDA_GO_SPOTS || [], trackable: isTrackable, hiddenKind: (kind) => catState(kind) === 'off',
+    entries: window.LEONIDA_GO_SPOTS || [], worth: window.LEONIDA_GO_WORTH || [], trackable: isTrackable, hiddenKind: (kind) => catState(kind) === 'off',
     redraw: () => pins.redraw(), closePanel: closePanelMobile,
   });
   go.rebuild();
